@@ -27,6 +27,7 @@ target/
 
 *.bin
 *.dump.json
+dump*.json
 
 *.zip
 *.tar
