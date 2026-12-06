@@ -1,12 +1,10 @@
-"""Тесты декодера, раздельной памяти и интерпретатора УВМ (Этап 3)."""
+"""Тесты декодера, раздельной памяти и интерпретатора УВМ (Этапы 3–4)."""
 
 import io
-import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from src.cli import run_cli
 from src.decoder import DecodeError, decode_instruction_at, decode_program
 from src.encoder import encode_program
 from src.interpreter import (
@@ -16,8 +14,10 @@ from src.interpreter import (
     UvmMemory,
     parse_memory_range,
 )
-from src.interpreter_cli import EXIT_FAILURE, EXIT_SUCCESS, run_interpreter_cli
+from src.interpreter_cli import EXIT_FAILURE, run_interpreter_cli
+from src.models import InstructionIR
 from src.parser import assemble_to_ir, format_ir_lines
+from tests.helpers import assemble_and_execute
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SPEC_PROGRAM_PATH = PROJECT_ROOT / "examples" / "spec_test.asm"
@@ -55,7 +55,7 @@ class TestBinaryDecoder(unittest.TestCase):
 
 
 class TestMemoryAndExecution(unittest.TestCase):
-    """Проверка гарвардской модели памяти и базовых команд УВМ (Этап 3)."""
+    """Проверка гарвардской модели памяти и базовых команд УВМ."""
 
     def test_harvard_memory_separation(self) -> None:
         """Проверяет независимость памяти команд и памяти данных."""
@@ -66,12 +66,17 @@ class TestMemoryAndExecution(unittest.TestCase):
         self.assertEqual(memory.read_data(ZERO_VALUE), 77)
         self.assertEqual(memory.code_bytes, code)
 
-    def test_stage3_rejects_alu_ror_instruction(self) -> None:
-        """Проверяет отказ исполнения команды ror до реализации Этапа 4."""
-        code = encode_program(assemble_to_ir("ror r1, r2"))
-        memory = UvmMemory(code, data_size=64)
+    def test_unknown_opcode_in_ir_raises_error(self) -> None:
+        """Проверяет ошибку исполнения при неизвестном коде операции ИП."""
+        bad_ir = InstructionIR(
+            mnemonic="unknown",
+            opcode=99,
+            fields=(("A", 99),),
+            line_number=0,
+        )
+        interpreter = UvmInterpreter(UvmMemory(b"", data_size=16))
         with self.assertRaises(InterpreterError):
-            UvmInterpreter(memory).run()
+            interpreter.execute_instruction(bad_ir)
 
     def test_memory_and_range_validation_errors(self) -> None:
         """Проверяет ошибки границ памяти и некорректных диапазонов."""
@@ -96,25 +101,7 @@ class TestArrayCopyIntegration(unittest.TestCase):
 
     def test_array_copy_program_and_json_dump(self) -> None:
         """Проверяет копирование массива из 100..104 в 110..114 и дамп JSON."""
-        out_buf = io.StringIO()
-        err_buf = io.StringIO()
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            bin_file = Path(tmp_dir) / "array_copy.bin"
-            dump_file = Path(tmp_dir) / "dump.json"
-            asm_code = run_cli(
-                [str(ARRAY_COPY_PATH), str(bin_file)],
-                stdout=out_buf,
-                stderr=err_buf,
-            )
-            run_code = run_interpreter_cli(
-                [str(bin_file), str(dump_file), "100:114"],
-                stdout=out_buf,
-                stderr=err_buf,
-            )
-            payload = json.loads(dump_file.read_text(encoding="utf-8"))
-        self.assertEqual(asm_code, EXIT_SUCCESS)
-        self.assertEqual(run_code, EXIT_SUCCESS)
-        cells = payload["memory"]
+        cells = assemble_and_execute(ARRAY_COPY_PATH, "100:114")
         for idx, expected_val in enumerate(ARRAY_VALUES):
             self.assertEqual(cells[str(SRC_BASE_ADDR + idx)], expected_val)
             self.assertEqual(cells[str(DST_BASE_ADDR + idx)], expected_val)
