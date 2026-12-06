@@ -17,8 +17,15 @@ echo "=== Этап 2: ассемблирование тестов специфи
 python3 -B -m src.cli examples/spec_test.asm "${TMP_DIR}/spec.bin" --test
 
 echo ""
-echo "=== Этап 3: копирование массива и дамп памяти (JSON) ==="
+echo "=== Этап 3: копирование массива (100..104 -> 110..114) ==="
 python3 -B -m src.cli examples/array_copy.asm "${TMP_DIR}/copy.bin"
 python3 -B -m src.interpreter_cli \
-    "${TMP_DIR}/copy.bin" "${TMP_DIR}/dump.json" "100:114"
-cat "${TMP_DIR}/dump.json"
+    "${TMP_DIR}/copy.bin" "${TMP_DIR}/copy_dump.json" "100:114"
+cat "${TMP_DIR}/copy_dump.json"
+
+echo ""
+echo "=== Этап 4: вычисления АЛУ ror (адреса 200..205) ==="
+python3 -B -m src.cli examples/alu_ror.asm "${TMP_DIR}/alu.bin"
+python3 -B -m src.interpreter_cli \
+    "${TMP_DIR}/alu.bin" "${TMP_DIR}/alu_dump.json" "200:205"
+cat "${TMP_DIR}/alu_dump.json"
