@@ -1,11 +1,18 @@
-"""Модель раздельной памяти и интерпретатор команд УВМ (Этап 3)."""
+"""Модель раздельной памяти и интерпретатор команд УВМ (Этапы 3–4)."""
 
 import json
 from dataclasses import dataclass
 
+from src.alu import rotate_right_32
 from src.decoder import DecodeError, decode_instruction_at
 from src.models import BIT_MASK_OFFSET, BIT_SHIFT_BASE, InstructionIR
-from src.spec import OPCODE_LDC, OPCODE_LDM, OPCODE_STM, REG_ADDRESS_BITS
+from src.spec import (
+    OPCODE_LDC,
+    OPCODE_LDM,
+    OPCODE_ROR,
+    OPCODE_STM,
+    REG_ADDRESS_BITS,
+)
 
 REGISTER_COUNT = BIT_SHIFT_BASE << REG_ADDRESS_BITS
 DEFAULT_DATA_MEMORY_SIZE = 65536
@@ -116,14 +123,14 @@ class UvmMemory:
 
 
 class UvmInterpreter:
-    """Интерпретатор машинного кода учебной виртуальной машины (Этап 3)."""
+    """Интерпретатор машинного кода учебной виртуальной машины (Этапы 3–4)."""
 
     def __init__(self, memory: UvmMemory) -> None:
         """Связывает интерпретатор с экземпляром раздельной памяти УВМ."""
         self.memory = memory
 
     def execute_instruction(self, instruction: InstructionIR) -> None:
-        """Выполняет одну декодированную инструкцию ИП над памятью УВМ."""
+        """Выполняет одну декодированную инструкцию ИП над памятью и АЛУ."""
         fields = instruction.to_dict()
         opcode = instruction.opcode
         if opcode == OPCODE_LDC:
@@ -136,10 +143,15 @@ class UvmInterpreter:
             target_addr = base_addr + fields["D"]
             value = self.memory.read_register(fields["C"])
             self.memory.write_data(target_addr, value)
+        elif opcode == OPCODE_ROR:
+            first_val = self.memory.read_register(fields["B"])
+            shift_val = self.memory.read_register(fields["C"])
+            rotated = rotate_right_32(first_val, shift_val)
+            self.memory.write_register(fields["B"], rotated)
         else:
             raise InterpreterError(
-                f"Команда '{instruction.mnemonic}' (A={opcode}) "
-                f"не поддерживается на Этапе 3"
+                f"Неподдерживаемый код операции A={opcode} "
+                f"('{instruction.mnemonic}')"
             )
 
     def run(self) -> int:
