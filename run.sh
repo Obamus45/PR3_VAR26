@@ -10,7 +10,7 @@ echo "=== Запуск модульных тестов ==="
 python3 -B -m unittest discover -s tests -v
 
 echo ""
-echo "=== Демонстрация Этапа 1 (тесты спецификации УВМ, вариант №26) ==="
+echo "=== Демонстрация Этапа 2 (машинный код спецификации УВМ №26) ==="
 TMP_BIN="$(mktemp)"
 trap 'rm -f "${TMP_BIN}"' EXIT
 python3 -B -m src.cli examples/spec_test.asm "${TMP_BIN}" --test

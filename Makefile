@@ -1,6 +1,6 @@
 PYTHON := PYTHONDONTWRITEBYTECODE=1 python3 -B
 SPEC_ASM := examples/spec_test.asm
-TMP_BIN := /tmp/uvm_var26_stage1.bin
+TMP_BIN := /tmp/uvm_var26_stage2.bin
 
 .PHONY: all run test demo clean
 
