@@ -1,4 +1,4 @@
-"""Тесты транслятора языка ассемблера УВМ в промежуточное представление."""
+"""Тесты синтаксического разбора, промежуточного ИП и CLI ассемблера УВМ."""
 
 import io
 import tempfile
@@ -14,16 +14,31 @@ SPEC_PROGRAM_PATH = PROJECT_ROOT / "examples" / "spec_test.asm"
 FIRST_INDEX = 0
 SINGLE_INSTRUCTION_COUNT = 1
 SPEC_INSTRUCTION_COUNT = 4
-EXPECTED_SPEC_LINES = (
+EXPECTED_SPEC_IR_LINES = (
     "A=6, B=51, C=14\n"
     "A=49, B=416, C=33\n"
     "A=22, B=9, C=14, D=118\n"
     "A=50, B=61, C=0"
 )
+EXPECTED_CLI_TEST_OUTPUT = (
+    "Ассемблировано команд: 4\n"
+    "0xC6, 0xEC, 0x00\n"
+    "0x31, 0x68, 0x00, 0x00, 0x84\n"
+    "0x56, 0xE2, 0xD8, 0x01\n"
+    "0x72, 0x0F, 0x00"
+)
+EXPECTED_SPEC_BINARY = bytes(
+    [
+        0xC6, 0xEC, 0x00,
+        0x31, 0x68, 0x00, 0x00, 0x84,
+        0x56, 0xE2, 0xD8, 0x01,
+        0x72, 0x0F, 0x00,
+    ]
+)
 
 
 class TestSpecificationCommands(unittest.TestCase):
-    """Проверка трансляции всех четырех команд спецификации УВМ №26."""
+    """Проверка трансляции в ИП всех четырех команд спецификации УВМ №26."""
 
     def test_load_constant_spec(self) -> None:
         """Проверяет команду загрузки константы (A=6, B=51, C=14)."""
@@ -66,7 +81,10 @@ class TestSpecificationCommands(unittest.TestCase):
         source_text = SPEC_PROGRAM_PATH.read_text(encoding="utf-8")
         instructions = assemble_to_ir(source_text)
         self.assertEqual(len(instructions), SPEC_INSTRUCTION_COUNT)
-        self.assertEqual(format_ir_lines(instructions), EXPECTED_SPEC_LINES)
+        self.assertEqual(
+            format_ir_lines(instructions),
+            EXPECTED_SPEC_IR_LINES,
+        )
 
 
 class TestSyntaxAndValidation(unittest.TestCase):
@@ -121,36 +139,46 @@ class TestSyntaxAndValidation(unittest.TestCase):
 
 
 class TestAssemblerCli(unittest.TestCase):
-    """Интеграционная проверка CLI-приложения ассемблера УВМ."""
+    """Интеграционная проверка CLI-приложения ассемблера УВМ (Этап 2)."""
 
-    def test_cli_test_mode_outputs_spec_fields(self) -> None:
-        """Проверяет вывод CLI в режиме тестирования (--test)."""
+    def test_cli_test_mode_writes_bin_and_prints_bytes(self) -> None:
+        """Проверяет запись бинарного файла и байтовый вывод с --test."""
         stdout_buf = io.StringIO()
         stderr_buf = io.StringIO()
         with tempfile.TemporaryDirectory() as tmp_dir:
-            out_bin = str(Path(tmp_dir) / "result.bin")
+            out_file = Path(tmp_dir) / "nested" / "result.bin"
             code = run_cli(
-                [str(SPEC_PROGRAM_PATH), out_bin, "--test"],
+                [str(SPEC_PROGRAM_PATH), str(out_file), "--test"],
                 stdout=stdout_buf,
                 stderr=stderr_buf,
             )
+            written_bytes = out_file.read_bytes()
         self.assertEqual(code, EXIT_SUCCESS)
-        self.assertEqual(stdout_buf.getvalue().strip(), EXPECTED_SPEC_LINES)
+        self.assertEqual(written_bytes, EXPECTED_SPEC_BINARY)
+        self.assertEqual(
+            stdout_buf.getvalue().strip(),
+            EXPECTED_CLI_TEST_OUTPUT,
+        )
         self.assertEqual(stderr_buf.getvalue(), "")
 
-    def test_cli_standard_mode_reports_count(self) -> None:
-        """Проверяет работу CLI без флага --test."""
+    def test_cli_standard_mode_writes_bin_and_count(self) -> None:
+        """Проверяет запись бинарного файла и вывод числа команд без --test."""
         stdout_buf = io.StringIO()
         stderr_buf = io.StringIO()
         with tempfile.TemporaryDirectory() as tmp_dir:
-            out_bin = str(Path(tmp_dir) / "result.bin")
+            out_file = Path(tmp_dir) / "result.bin"
             code = run_cli(
-                [str(SPEC_PROGRAM_PATH), out_bin],
+                [str(SPEC_PROGRAM_PATH), str(out_file)],
                 stdout=stdout_buf,
                 stderr=stderr_buf,
             )
+            written_bytes = out_file.read_bytes()
         self.assertEqual(code, EXIT_SUCCESS)
-        self.assertIn("4", stdout_buf.getvalue())
+        self.assertEqual(written_bytes, EXPECTED_SPEC_BINARY)
+        self.assertEqual(
+            stdout_buf.getvalue().strip(),
+            "Ассемблировано команд: 4",
+        )
 
     def test_cli_missing_file_returns_failure(self) -> None:
         """Проверяет код возврата при отсутствии входного файла."""
