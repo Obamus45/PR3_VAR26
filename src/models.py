@@ -40,14 +40,29 @@ class OperandRule:
 
 
 @dataclass(frozen=True)
+class BitFieldLayout:
+    """Описание битового смещения и ширины одного поля машинной команды."""
+
+    field_name: str
+    bit_offset: int
+    bit_width: int
+
+    @property
+    def bit_mask(self) -> int:
+        """Возвращает битовую маску для ширины данного поля."""
+        return (BIT_SHIFT_BASE << self.bit_width) - BIT_MASK_OFFSET
+
+
+@dataclass(frozen=True)
 class InstructionSpec:
-    """Описание формата и ограничений одной команды спецификации УВМ."""
+    """Описание формата, операндов и битовой упаковки команды УВМ."""
 
     mnemonic: str
     opcode: int
     size_bytes: int
     operands: tuple[OperandRule, ...]
     field_order: tuple[str, ...]
+    bit_layout: tuple[BitFieldLayout, ...]
 
     @property
     def operand_count(self) -> int:

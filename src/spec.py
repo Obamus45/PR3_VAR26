@@ -1,16 +1,30 @@
 """Спецификация системы команд учебной виртуальной машины (вариант №26)."""
 
-from src.models import InstructionSpec, OperandKind, OperandRule
+from src.models import (
+    BitFieldLayout,
+    InstructionSpec,
+    OperandKind,
+    OperandRule,
+)
 
 OPCODE_LDC = 6
 OPCODE_LDM = 49
 OPCODE_STM = 22
 OPCODE_ROR = 50
 
+OPCODE_BITS = 6
 REG_ADDRESS_BITS = 6
 CONST_BITS = 9
 MEM_ADDRESS_BITS = 28
 OFFSET_BITS = 7
+
+OFFSET_FIELD_A = 0
+OFFSET_FIELD_B = 6
+OFFSET_LDC_C = 12
+OFFSET_LDM_C = 34
+OFFSET_STM_C = 12
+OFFSET_STM_D = 18
+OFFSET_ROR_C = 12
 
 SIZE_LDC_BYTES = 3
 SIZE_LDM_BYTES = 5
@@ -40,6 +54,11 @@ INSTRUCTION_SPECS: dict[str, InstructionSpec] = {
             ),
         ),
         field_order=FIELDS_ABC,
+        bit_layout=(
+            BitFieldLayout("A", OFFSET_FIELD_A, OPCODE_BITS),
+            BitFieldLayout("B", OFFSET_FIELD_B, REG_ADDRESS_BITS),
+            BitFieldLayout("C", OFFSET_LDC_C, CONST_BITS),
+        ),
     ),
     "ldm": InstructionSpec(
         mnemonic="ldm",
@@ -60,6 +79,11 @@ INSTRUCTION_SPECS: dict[str, InstructionSpec] = {
             ),
         ),
         field_order=FIELDS_ABC,
+        bit_layout=(
+            BitFieldLayout("A", OFFSET_FIELD_A, OPCODE_BITS),
+            BitFieldLayout("B", OFFSET_FIELD_B, MEM_ADDRESS_BITS),
+            BitFieldLayout("C", OFFSET_LDM_C, REG_ADDRESS_BITS),
+        ),
     ),
     "stm": InstructionSpec(
         mnemonic="stm",
@@ -86,6 +110,12 @@ INSTRUCTION_SPECS: dict[str, InstructionSpec] = {
             ),
         ),
         field_order=FIELDS_ABCD,
+        bit_layout=(
+            BitFieldLayout("A", OFFSET_FIELD_A, OPCODE_BITS),
+            BitFieldLayout("B", OFFSET_FIELD_B, REG_ADDRESS_BITS),
+            BitFieldLayout("C", OFFSET_STM_C, REG_ADDRESS_BITS),
+            BitFieldLayout("D", OFFSET_STM_D, OFFSET_BITS),
+        ),
     ),
     "ror": InstructionSpec(
         mnemonic="ror",
@@ -106,5 +136,10 @@ INSTRUCTION_SPECS: dict[str, InstructionSpec] = {
             ),
         ),
         field_order=FIELDS_ABC,
+        bit_layout=(
+            BitFieldLayout("A", OFFSET_FIELD_A, OPCODE_BITS),
+            BitFieldLayout("B", OFFSET_FIELD_B, REG_ADDRESS_BITS),
+            BitFieldLayout("C", OFFSET_ROR_C, REG_ADDRESS_BITS),
+        ),
     ),
 }
