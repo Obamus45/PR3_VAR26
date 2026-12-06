@@ -1,6 +1,8 @@
 """Спецификация системы команд учебной виртуальной машины (вариант №26)."""
 
 from src.models import (
+    BIT_MASK_OFFSET,
+    BIT_SHIFT_BASE,
     BitFieldLayout,
     InstructionSpec,
     OperandKind,
@@ -13,6 +15,7 @@ OPCODE_STM = 22
 OPCODE_ROR = 50
 
 OPCODE_BITS = 6
+OPCODE_BIT_MASK = (BIT_SHIFT_BASE << OPCODE_BITS) - BIT_MASK_OFFSET
 REG_ADDRESS_BITS = 6
 CONST_BITS = 9
 MEM_ADDRESS_BITS = 28
@@ -142,4 +145,8 @@ INSTRUCTION_SPECS: dict[str, InstructionSpec] = {
             BitFieldLayout("C", OFFSET_ROR_C, REG_ADDRESS_BITS),
         ),
     ),
+}
+
+SPECS_BY_OPCODE: dict[int, InstructionSpec] = {
+    spec.opcode: spec for spec in INSTRUCTION_SPECS.values()
 }
